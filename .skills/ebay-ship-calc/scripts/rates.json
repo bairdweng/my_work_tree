@@ -1,0 +1,53 @@
+{
+  "_comment": "橙联 标准(中国大陆) 实测拟合费率。2026-12-11 由 eDIS 后台 10 条已妥投订单反推，全部按「实际复重」计费。价卡变动后改这里即可，不用改代码。",
+  "_source": "https://edis.ebay.com/shipping-list/delivered-order?status=DELIVERED",
+  "_updated": "2026-12-11",
+  "fx_rmb_per_usd": 7.1,
+  "ebay_fee": {
+    "final_value_rate": 0.136,
+    "final_value_fixed_usd": 0.30,
+    "international_rate": 0.0135,
+    "_note": "final_value 为 Toys & Hobbies 常规档；跨境费 1.35% 因卖家在中国、买家在境外"
+  },
+  "rounding": {
+    "single_side_no_oversize_cm": 40,
+    "oversize_excess_ratio": 0.30,
+    "_note": "单边 <40cm 不抛重；≥40cm 且体积重>实重30% 时，计费重 = max(实重, 体积重 - 实重*0.3)"
+  },
+  "lanes": {
+    "US": {
+      "model": "max",
+      "base": 60.5,
+      "intercept": 31.7,
+      "slope_per_g": 0.193,
+      "_note": "max(60.5, 31.7 + 0.193*g)；195g 以下吃底价，实测 24g/37g 均为 60.5-60.7"
+    },
+    "CA": {
+      "model": "linear",
+      "intercept": 26.2,
+      "slope_per_g": 0.141,
+      "_note": "26.2 + 0.141*g；4 个实测点全命中"
+    }
+  },
+  "duty": {
+    "settled_includes_duty": true,
+    "default_rate": 0.30,
+    "default_declare_usd": 5,
+    "by_hs": {},
+    "_model": "duty = 申报价(USD) × rate × fx。US/CA 低价值件已无免税额，任何申报价都要交。",
+    "_note": "0.30 是 SpeedPAK 中国大陆始发对美国的关税保证金比率（冻结申报销售价值的 30%），最终以美国海关实收为准、多退少补。真实税率是分层叠加的：MFN 基数 + 临时进口附加费 10% + 301 条款 7-25% + 强迫劳动附加 12.5% + 232（若适用），中国原产常见落在 35-50% 区间。申报价低时，30% 与真实税率的差额只有几块钱，用 0.30 够用；申报价高时请用 --duty-rate 传真实税率。",
+    "_history": "早期版本用 0.22，是把「180 元到岸 − 124 元运费」误当成关税（实际 180 对应的是 700g 而非 480g）。已修正为 0.30 × 申报价。"
+  },
+  "samples": [
+    {"dest": "CA", "dims": [21, 10, 14], "weight_g": 918, "billable_g": 920, "freight_cny": 155.92},
+    {"dest": "CA", "dims": [15, 10, 25], "weight_g": 435, "billable_g": 438, "freight_cny": 87.96},
+    {"dest": "US", "dims": [24, 7, 4], "weight_g": 24, "billable_g": 24, "freight_cny": 60.74},
+    {"dest": "CA", "dims": [25, 25, 3], "weight_g": 135, "billable_g": 135, "freight_cny": 45.24},
+    {"dest": "US", "dims": [11, 11, 20], "weight_g": 450, "billable_g": 508, "freight_cny": 129.67},
+    {"dest": "CA", "dims": [20, 10, 5], "weight_g": 490, "billable_g": 490, "freight_cny": 95.29},
+    {"dest": "CA", "dims": [10, 4, 4], "weight_g": 140, "billable_g": 151, "freight_cny": 47.49},
+    {"dest": "US", "dims": [25, 5, 10], "weight_g": 188, "billable_g": 189, "freight_cny": 68.00},
+    {"dest": "US", "dims": [13, 8, 4], "weight_g": 37, "billable_g": 41, "freight_cny": 60.50},
+    {"dest": "US", "dims": [24, 7, 4], "weight_g": 24, "billable_g": 25, "freight_cny": 60.50}
+  ]
+}
