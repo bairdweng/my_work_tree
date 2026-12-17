@@ -31,6 +31,7 @@ token：~/.ebay-api/oauth.json（用户级，18 个月）、~/.ebay-api/app_toke
 """
 import base64
 import csv
+import hashlib
 import json
 import os
 import subprocess
@@ -113,11 +114,23 @@ def _candidates():
 
 
 def _auto_unpack():
-    """明文不在时，在仓库根跑 vault.sh unpack（幂等，读 .vaultpass 免交互）。"""
+    """加密包与本地明文指纹不一致（新机 / 钥匙已更新）时，跑 vault.sh unpack。"""
     p = os.getcwd()
     for _ in range(6):
         v = os.path.join(p, "vault.sh")
         if os.path.exists(v):
+            enc = os.path.join(p, "secrets.enc.tar.gz")
+            mark = os.path.join(p, "secrets", ".unpacked")
+            try:
+                h = hashlib.sha256(open(enc, "rb").read()).hexdigest()
+            except Exception:
+                return
+            try:
+                cur = open(mark).read().strip()
+            except Exception:
+                cur = ""
+            if cur == h:
+                return
             try:
                 subprocess.run(["bash", v, "unpack"], cwd=p,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=40)
@@ -128,8 +141,7 @@ def _auto_unpack():
 
 
 def cfg():
-    if not any(os.path.exists(f) for f in _candidates()):
-        _auto_unpack()
+    _auto_unpack()
     merged, src = {}, None
     for f in _candidates():
         if not os.path.exists(f):

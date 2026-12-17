@@ -1,6 +1,6 @@
 ---
 name: note-capture
-description: 在个人加密知识笔记仓库（~/Desktop/notes）里新建、整理每日笔记并发布到 GitHub Pages 时使用。触发场景：用户说"记个笔记""写篇笔记/文章""把这段整理成笔记""同步笔记""发布笔记""看看笔记""笔记加张图"。仓库里明文放 source/ 永不提交，站点 docs/ 只存 AES 密文 + 阅读器，密码在 .secret（gitignore）。日常只走 ./note.sh new / build / unpack / serve / sync。不用于公开博客（公开技术文章走 rc-site-publisher），不擅自改变加密方案。
+description: 在个人加密知识笔记仓库（固定 ~/Desktop/notes）里新建、整理每日笔记并发布到 GitHub Pages 时使用。触发场景：用户说"记个笔记""写篇笔记/文章""把这段整理成笔记""同步笔记""发布笔记""看看笔记""笔记加张图"。仓库里明文放 source/ 永不提交，站点 docs/ 只存 AES 密文 + 阅读器，密码在 .secret（gitignore）。日常只走 ./note.sh new / build / unpack / serve / sync。不用于公开博客（公开技术文章走 rc-site-publisher），不擅自改变加密方案。
 ---
 
 # note-capture
@@ -9,7 +9,7 @@ description: 在个人加密知识笔记仓库（~/Desktop/notes）里新建、�
 
 ## 仓库位置与结构
 
-`~/Desktop/notes`
+固定 `~/Desktop/notes`，每台机器都 clone 到这里。
 
 ```
 source/          明文笔记 .md（.gitignore，只在本机，永不提交）
@@ -31,7 +31,7 @@ _template.md     新笔记模板
 - 发布：`./note.sh sync` → 拉最新 → unpack 新笔记 → build 加密 → commit → push（Pages 约 1 分钟重建）
 - 本地预览：`./note.sh serve` → http://localhost:3000 ，输密码
 - 只加密不发布：`./note.sh build`
-- 换机：clone → `printf '%s' 密码 > .secret` → `./note.sh unpack`
+- 换机：clone 到 `~/Desktop/notes` → `printf '%s' 密码 > .secret` → `./note.sh unpack`
 
 ## 笔记格式
 

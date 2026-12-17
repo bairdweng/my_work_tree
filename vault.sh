@@ -44,13 +44,18 @@ pack() {
     -in "$TMP_TAR" -out "$ENC" -pass env:VAULT_PASS \
     || { err "加密失败"; rm -f "$TMP_TAR"; exit 1; }
   rm -f "$TMP_TAR"
+  # 记下当前加密包指纹，解包时据此判断是否需要重解
+  openssl dgst -sha256 "$ENC" | awk '{print $NF}' > secrets/.unpacked
   err "已生成 ${ENC}（明文 secrets/ 不入库）"
 }
 
 unpack() {
-  # 幂等：已有明文就跳过，避免每次 skill 调用都重复解
-  if [ -n "$(ls -A secrets 2>/dev/null)" ]; then err "secrets/ 已解开，跳过"; return 0; fi
   [ -f "${ENC}" ] || { err "仓库无加密包 ${ENC}"; exit 1; }
+  local hash; hash="$(openssl dgst -sha256 "$ENC" | awk '{print $NF}')"
+  # 已解开且是同一版本才跳过；换了新加密包会重新解，避免旧钥匙残留
+  if [ -f secrets/.unpacked ] && [ "$(tr -d '\r\n' < secrets/.unpacked)" = "$hash" ]; then
+    err "secrets/ 已是当前版本，跳过"; return 0
+  fi
 
   local p1; p1="$(read_pass)" || exit 1
 
@@ -64,6 +69,7 @@ unpack() {
   rm -rf secrets && mkdir secrets
   tar -xzf "$RESTORE_TAR" -C secrets || { err "解压失败"; rm -f "$RESTORE_TAR"; exit 1; }
   rm -f "$RESTORE_TAR"
+  printf '%s\n' "$hash" > secrets/.unpacked
   err "已还原 secrets/"
 }
 
