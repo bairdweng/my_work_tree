@@ -8,7 +8,7 @@ description: 通过 eBay Inventory API 真正把商品发布到 eBay（建仓库
 ## 一条命令跑通
 
 ```bash
-export EBAY_API_HOME="/Users/Zhuanz1/Desktop/my_work_tree/data/ebay_key"
+export EBAY_API_HOME="/Users/Zhuanz1/Desktop/my_work_tree/secrets/ebay_key"
 python3 scripts/publish.py status 404874573011
 ```
 
@@ -16,7 +16,7 @@ python3 scripts/publish.py status 404874573011
 
 ## 依赖
 
-脚本复用 `../ebay-api/scripts/ebay.py` 取 token（自动按 `EBAY_KEY_FILE` → `~/.ebay-api` → 仓库 `data/ebay_key/` 顺序找凭证）。
+脚本复用 `../ebay-api/scripts/ebay.py` 取 token（自动按 `EBAY_KEY_FILE` → `~/.ebay-api` → 仓库 `secrets/ebay_key/` 顺序找凭证）。
 
 查找顺序：环境变量 `EBAY_PUBLISH_EBAY_SCRIPTS` → `../../../ebay-api/scripts`（同仓库兄弟目录）→ `~/Desktop/my_work_tree/.skills/ebay-api/scripts`。
 

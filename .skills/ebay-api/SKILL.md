@@ -18,7 +18,7 @@ python3 scripts/ebay.py search "SCX24 tire" --limit 20
 唯一真源在仓库里：
 
 ```
-my_work_tree/data/ebay_key/
+my_work_tree/secrets/ebay_key/
 ├── ebay.json     # devid / appid / certid / runame / siteid，另含 sandbox 段
 └── oauth.json    # 用户级 refresh token 备份
 ```
@@ -27,16 +27,16 @@ my_work_tree/data/ebay_key/
 
 1. 环境变量 `EBAY_KEY_FILE`（**目录**或 `ebay.json` 文件都能用，后者会读同目录下的 `oauth.json`）
 2. `~/.ebay-api/ebay.json`（本机缓存；`app_token.json` 也写在这里）
-3. 从当前工作目录向上找 `data/ebay_key/ebay.json`，兜底 `~/Desktop/my_work_tree/data/ebay_key/ebay.json`
+3. 从当前工作目录向上找 `secrets/ebay_key/ebay.json`，兜底 `~/Desktop/my_work_tree/secrets/ebay_key/ebay.json`
 
 **缓存目录可以用 `EBAY_API_HOME` 改**（默认 `~/.ebay-api`）。在沙箱 / 受限环境里跑不通时，指到一个可写目录即可，不用改 `HOME`：
 
 ```bash
 export EBAY_API_HOME="$PWD/.ebay-cache"
-export EBAY_KEY_FILE=~/Desktop/my_work_tree/data/ebay_key
+export EBAY_KEY_FILE=~/Desktop/my_work_tree/secrets/ebay_key
 ```
 
-token 同理：先 `~/.ebay-api/oauth.json`，没有就用 `data/ebay_key/oauth.json`。**所以新电脑只要 `./sync.sh down` 输入密码解开 data/，脚本立刻能用，不用重新授权。**
+token 同理：先 `~/.ebay-api/oauth.json`，没有就用 `secrets/ebay_key/oauth.json`。**所以新电脑只要 `./sync.sh down` 输入密码解开 secrets/，脚本立刻能用，不用重新授权。**
 
 `python3 scripts/ebay.py where` 打印实际用的是哪份凭证（certid 只显示首尾）。
 

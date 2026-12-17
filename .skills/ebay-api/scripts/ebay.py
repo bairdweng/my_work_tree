@@ -96,16 +96,18 @@ def _candidates():
     if os.environ.get("EBAY_KEY_FILE"):
         cands.append(os.environ["EBAY_KEY_FILE"])
     cands.append(CFG)
-    # 仓库里的加密备份（data/ 只以加密包进 git，本地是明文）
+    # 仓库里的明文解出目录（secrets/ 优先；data/ 为旧位置兼容）
     p = os.getcwd()
     for _ in range(6):
-        for base in (os.path.join(p, "data"), os.path.join(p, "my_work_tree", "data")):
-            cands.append(os.path.join(base, "ebay_key", "ebay.json"))  # 目录形态（现用）
+        for base in (os.path.join(p, "secrets"), os.path.join(p, "data"),
+                     os.path.join(p, "my_work_tree", "secrets"), os.path.join(p, "my_work_tree", "data")):
+            cands.append(os.path.join(base, "ebay_key", "ebay.json"))  # 目录形态
             cands.append(os.path.join(base, "ebay_key"))               # 旧文本形态（兼容）
         p = os.path.dirname(p) or "/"
-    wt = os.path.expanduser("~/Desktop/my_work_tree/data")
-    cands.append(os.path.join(wt, "ebay_key", "ebay.json"))
-    cands.append(os.path.join(wt, "ebay_key"))
+    for wt in (os.path.expanduser("~/Desktop/my_work_tree/secrets"),
+               os.path.expanduser("~/Desktop/my_work_tree/data")):
+        cands.append(os.path.join(wt, "ebay_key", "ebay.json"))
+        cands.append(os.path.join(wt, "ebay_key"))
     return cands
 
 
