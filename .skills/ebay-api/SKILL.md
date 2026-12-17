@@ -36,7 +36,7 @@ export EBAY_API_HOME="$PWD/.ebay-cache"
 export EBAY_KEY_FILE=~/Desktop/my_work_tree/secrets/ebay_key
 ```
 
-token 同理：先 `~/.ebay-api/oauth.json`，没有就用 `secrets/ebay_key/oauth.json`。**所以新电脑只要 `./sync.sh down` 输入密码解开 secrets/，脚本立刻能用，不用重新授权。**
+token 同理：先 `~/.ebay-api/oauth.json`，没有就用 `secrets/ebay_key/oauth.json`。**所以新电脑只要 `./sync.sh down` 拉代码，首次跑脚本会自动解开 secrets/（密码在 .vaultpass），直接能用，不用重新授权。**
 
 `python3 scripts/ebay.py where` 打印实际用的是哪份凭证（certid 只显示首尾）。
 

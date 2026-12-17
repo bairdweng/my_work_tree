@@ -33,6 +33,7 @@ import base64
 import csv
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
@@ -111,7 +112,24 @@ def _candidates():
     return cands
 
 
+def _auto_unpack():
+    """明文不在时，在仓库根跑 vault.sh unpack（幂等，读 .vaultpass 免交互）。"""
+    p = os.getcwd()
+    for _ in range(6):
+        v = os.path.join(p, "vault.sh")
+        if os.path.exists(v):
+            try:
+                subprocess.run(["bash", v, "unpack"], cwd=p,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=40)
+            except Exception:
+                pass
+            return
+        p = os.path.dirname(p) or "/"
+
+
 def cfg():
+    if not any(os.path.exists(f) for f in _candidates()):
+        _auto_unpack()
     merged, src = {}, None
     for f in _candidates():
         if not os.path.exists(f):
@@ -125,7 +143,7 @@ def cfg():
             break
     if not merged:
         sys.exit("找不到 eBay 凭证。放一份 ~/.ebay-api/ebay.json，\n"
-                 "或把 appid/certid/runame 写进 <仓库>/data/ebay_key（其格式见 references/oauth.md）。")
+                 "或把 appid/certid/runame 写进 <仓库>/secrets/ebay_key（其格式见 references/oauth.md）。")
     # runame 可能只存在于另一份文件里，补一下
     if not merged.get("runame"):
         for f in _candidates():
