@@ -50,6 +50,14 @@ unpack() {
   rm -rf secrets && mkdir secrets
   tar -xzf "$RESTORE_TAR" -C secrets || { err "解压失败"; rm -f "$RESTORE_TAR"; exit 1; }
   rm -f "$RESTORE_TAR"
+
+  # 兼容 ebay 脚本默认路径：data/ebay_key 软链到 secrets/ebay_key
+  if [ -d secrets/ebay_key ]; then
+    mkdir -p data
+    ln -sfn ../secrets/ebay_key data/ebay_key
+    err "已建立软链 data/ebay_key -> secrets/ebay_key"
+  fi
+
   err "已还原 secrets/"
 }
 
