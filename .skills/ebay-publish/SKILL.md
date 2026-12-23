@@ -1,6 +1,6 @@
 ---
 name: ebay-publish
-description: 通过 eBay Inventory API 真正把商品发布到 eBay（建仓库地点、建 inventory_item、建 offer、publish），以及发布后改价、改库存、改图、查状态、查额度。触发场景：用户说“发到 eBay / 上架这个 listing / 帮我 publish / 把价格改成 X / 库存改成 5 / 这条为什么发不出去 / 报 25019 / 报 25402 / 额度满了发不了”等。只管 Inventory API 体系内的商品；网页或旧 Trading API 发的历史 listing 改不了。
+description: 通过 eBay Inventory API 真正把商品发布到 eBay（建仓库地点、建 inventory_item、建 offer、publish），以及发布后改价、改库存、改图、查状态、查额度，和把本地图上传到 eBay 图床（EPS）。触发场景：用户说“发到 eBay / 上架这个 listing / 帮我 publish / 把价格改成 X / 库存改成 5 / 这条为什么发不出去 / 报 25019 / 报 25402 / 额度满了发不了 / 图片显示不出来 / 图全裂了 / 传图床”等。只管 Inventory API 体系内的商品；网页或旧 Trading API 发的历史 listing 改不了。
 ---
 
 # eBay 发布（Inventory API）
@@ -29,7 +29,7 @@ python3 scripts/publish.py status 404874573011
   "sku": "rc-tool-bag-eva-26cm",
   "title": "RC Hobby Tool Case Hard Shell Carry Bag with Dividers for 1/30 SCX30 Crawler",
   "descriptionFile": "description.html",
-  "images": ["https://.../01-main.jpg", "https://.../02-compat.jpg"],
+  "images": ["https://i.ebayimg.com/00/s/MTYwMFgxNjAw/z/xxx/$_1.PNG?set_id=8800005007"],
   "aspects": {"Brand": ["Unbranded"], "Type": ["Field Gear/Box"]},
   "categoryId": "68407",
   "condition": "NEW",
@@ -59,6 +59,9 @@ python3 scripts/publish.py location add gz-warehouse \
   --name "Guangzhou Warehouse" --city Guangzhou --province Guangdong \
   --postal 510700 --country CN --line1 "Huangpu District"
 
+# 1.5 图片先传 eBay 图床（EPS），拿 i.ebayimg.com 地址
+python3 scripts/upload_media.py images/watermarked/*.png
+
 # 2. 建/更新 inventory_item（标题、图片、描述、属性、包裹重量）
 python3 scripts/publish.py item <spec.json>
 
@@ -85,7 +88,12 @@ python3 scripts/publish.py status <offerId>
    - 国际段（INTERNATIONAL）→ `US_IntlStandardSppedPAK`
    - 经济线 → `US_IntlEconomySppedPAK`
 3. 政策必须有 DOMESTIC 段，否则 `DOMESTIC_SHIPPING_REQUIRED`；每个 INTERNATIONAL 服务必须自带 `shipToLocations`，否则 `INTERNATIONAL_DESTINATION_CANT_BE_EMPTY`。
-4. **图片只收公网 URL**，Trading API 全 410，EPS 上传通道没了。图床一次性可达即可，eBay 会转存到 `i.ebayimg.com`。
+4. **图片必须先传 eBay 图床**。用 `scripts/upload_media.py`（Media API，`apim.ebay.com`）把本地图直传 EPS，拿 `i.ebayimg.com` 地址再写进 `imageUrls`。eBay **不会**替你转存外链，用临时短链（如 `aka.doubaocdn.com`）当商品图，链接一过期前台全部裂图——2026-12 已经真实发生过两条 listing。
+   ```bash
+   python3 scripts/upload_media.py images/watermarked/*.png   # 逐行输出 EPS 地址
+   python3 scripts/publish.py images <sku> <url1> <url2> ...  # 写回 inventory_item
+   ```
+   `item` / `all` / `images` 现在自带闸门：图片不是 `i.ebayimg.com` 就直接拒跑并提示上传，只有加 `--allow-external` 才放行自有长期域名。
 5. **已发布 offer 不能再 publish**（`25402`）。改价改量走 `PUT /offer` 实时生效；改标题/图/描述走 `PUT inventory_item`，靠库存侧同步；确实没同步就在 Seller Hub 网页改（改图不占额度）。
 6. **刊登额度 = 活跃 + 已售 累计**。改库存不释放，结束一条在售 listing 才立即释放；额度按注册站（香港号是 ebay.com.hk）管理，不是 ebay.com。
 7. 提额自助入口常对香港新号不开放，走 `https://cbtreport.ebay.com.hk/` 的额度快速通道，或直接打客服电话。

@@ -21,7 +21,7 @@ POST /sell/inventory/v1/offer/{offerId}/publish
 | `20403` | 政策 id 不属于当前账号 / marketplace | 确认 `marketplace_id=EBAY_US` 且 policyId 是当前账号的 |
 | `216022 DOMESTIC_SHIPPING_REQUIRED` | 政策只有国际段 | 政策里必须加一条 domestic 服务 |
 | `216171 INTERNATIONAL_SHIPPING_LOCALITY_REQUIRED` | 国际服务没写 `shipToLocations` | 每个 INTERNATIONAL service 都要带目的地列表 |
-| `401` | token 过期 | `export EBAY_API_HOME=<data/ebay_key>` 后重跑，脚本只用 refresh 换 access |
+| `401` | token 过期 | `export EBAY_API_HOME="/Users/Zhuanz1/Desktop/my_work_tree/secrets/ebay_key"` 后重跑，脚本只用 refresh 换 access |
 
 ## Trading API 已死
 
@@ -29,13 +29,31 @@ POST /sell/inventory/v1/offer/{offerId}/publish
 
 推论：
 - 老 listing（网网页或第三方工具发的）**没有 inventory_item 对应的 sku，改不了**，只能网页操作。
-- 图片没有上传通道，`imageUrls` 只吃公网 URL。临时图床 catbox 可用：
+
+## 图片必须进 eBay 图床（2026-12 踩坑）
+
+**错误认知**：以为 `imageUrls` 只吃公网 URL、eBay 会自动转存到 `i.ebayimg.com`。
+**实际**：eBay **不转存**。你填什么 URL，前台就加载什么 URL。2026-12 有两条 listing 用了豆包 CDN 的临时短链（`aka.doubaocdn.com/s/xxxx`），链接过期后返回 `url is expired`，前台 8 张图全裂。
+
+**正确做法**：用官方 Media API 直传 EPS，拿 `i.ebayimg.com` 永久地址：
 
 ```bash
-curl -s -F reqtype=fileupload -F fileToUpload=@x.jpg https://catbox.moe/user/api.php
+cd ~/Desktop/my_work_tree/.skills/ebay-publish
+export EBAY_API_HOME="/Users/Zhuanz1/Desktop/my_work_tree/secrets/ebay_key"
+
+# 1. 本地图直传 EPS，逐行输出 i.ebayimg.com 地址
+python3 scripts/upload_media.py images/watermarked/*.png
+
+# 2. 把地址更新到 inventory_item（已发布 listing 由库存侧同步）
+python3 scripts/publish.py images <sku> <url1> <url2> ...
 ```
 
-eBay 抓取后会转存到 `i.ebayimg.com`，图床只需要一次性可达。
+接口：`POST https://apim.ebay.com/commerce/media/v1_beta/image/create_image_from_file`（multipart，字段名 `image`，scope 走 `sell.inventory`，返回 201 + `imageUrl`）。注意域名是 **apim.ebay.com**，不是 api.ebay.com。
+
+**禁用清单**：
+- 临时图床短链（`aka.doubaocdn.com`、任何带有效期/签名的 CDN 链接）
+- 只有当文件已经在 `i.ebayimg.com` 或你自己控制的长期稳定域名时，才可以直接写进 `imageUrls`
+- EPS 图上传后 30 天内没挂到 listing 上会被回收，传完立刻挂
 
 ## 服务码拼写
 

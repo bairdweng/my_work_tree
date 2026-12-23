@@ -14,7 +14,8 @@
   qty <offerId> <n>           改数量（立即生效）
   images <sku> <url> ...      改图（走 inventory_item 同步）
 
-用法前提: export EBAY_API_HOME=<data/ebay_key 目录>
+用法前提: export EBAY_API_HOME="/Users/Zhuanz1/Desktop/my_work_tree/secrets/ebay_key"
+图片必须先是 i.ebayimg.com（用 upload_media.py 传），否则 item/all/images 会拒跑。
 """
 import argparse
 import json
@@ -23,6 +24,7 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlparse
 
 BASE = "https://api.ebay.com"
 DEFAULT_LOCATION = "gz-warehouse"
@@ -120,7 +122,29 @@ def policy_ids(spec):
     }
 
 
-def inventory_item_body(spec):
+def check_image_urls(urls, allow_external=False):
+    """拦掉会过期/不可控的外链图床。eBay 不转存外链，短链过期前台就裂图。"""
+    ok_hosts = ("i.ebayimg.com",)
+    bad_hosts = ("doubaocdn.com", "catbox.moe", "0x0.st", "tmpfiles.org",
+                 "transfer.sh", "file.io", "ibb.co", "postimg.cc", "imgur.com",
+                 "oss-process", "x-expires", "signature=")
+    bad = []
+    for u in urls:
+        host = urlparse(u).netloc.lower()
+        if any(h in u.lower() for h in bad_hosts):
+            bad.append(u)
+        elif not host.endswith(ok_hosts) and not allow_external:
+            bad.append(u)
+    if bad and not allow_external:
+        msg = ["这些图片地址不是 eBay 图床地址，eBay 不会替你转存，链接一失效前台就会裂图："]
+        msg += [f"  - {u}" for u in bad]
+        msg += ["", "正确做法：python3 scripts/upload_media.py <本地图...> 拿到 i.ebayimg.com 地址再写。",
+                "确有必要用自有长期域名时，加 --allow-external 显式放行。"]
+        raise SystemExit("\n".join(msg))
+
+
+def inventory_item_body(spec, allow_external=False):
+    check_image_urls(spec["images"], allow_external)
     pkg = spec.get("package") or {}
     body = {
         "product": {
@@ -222,7 +246,8 @@ def cmd_location(a):
 
 def cmd_item(a):
     spec = load_spec(a.spec)
-    st, body = api("PUT", f"/sell/inventory/v1/inventory_item/{spec['sku']}", inventory_item_body(spec))
+    st, body = api("PUT", f"/sell/inventory/v1/inventory_item/{spec['sku']}",
+                   inventory_item_body(spec, getattr(a, "allow_external", False)))
     print(f"inventory_item {spec['sku']}: HTTP {st}", "" if st < 300 else json.dumps(body, ensure_ascii=False)[:500])
     if st >= 300:
         sys.exit(1)
@@ -285,6 +310,7 @@ def cmd_qty(a):
 
 
 def cmd_images(a):
+    check_image_urls(a.urls, getattr(a, "allow_external", False))
     st, body = api("GET", f"/sell/inventory/v1/inventory_item/{a.sku}")
     if st != 200:
         fail("读 inventory_item", st, body)
@@ -314,11 +340,17 @@ def main():
 
     for name, fn in (("item", cmd_item), ("offer", cmd_offer),
                      ("publish", cmd_publish), ("all", cmd_all)):
-        p = sub.add_parser(name); p.add_argument("spec"); p.set_defaults(func=fn)
+        p = sub.add_parser(name); p.add_argument("spec")
+        p.add_argument("--allow-external", action="store_true",
+                       help="放行非 eBay 图床的图片地址（默认拦截，防裂图）")
+        p.set_defaults(func=fn)
 
     p = sub.add_parser("price"); p.add_argument("offerId"); p.add_argument("price"); p.set_defaults(func=cmd_price)
     p = sub.add_parser("qty"); p.add_argument("offerId"); p.add_argument("qty", type=int); p.set_defaults(func=cmd_qty)
-    p = sub.add_parser("images"); p.add_argument("sku"); p.add_argument("urls", nargs="+"); p.set_defaults(func=cmd_images)
+    p = sub.add_parser("images"); p.add_argument("sku"); p.add_argument("urls", nargs="+")
+    p.add_argument("--allow-external", action="store_true",
+                   help="放行非 eBay 图床的图片地址（默认拦截，防裂图）")
+    p.set_defaults(func=cmd_images)
 
     a = ap.parse_args()
     if a.cmd == "location" and a.action == "add" and not a.key:
