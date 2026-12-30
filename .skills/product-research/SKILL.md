@@ -5,6 +5,11 @@ description: 用带登录态的真实浏览器做数据采集与选品研究。�
 
 # product-research · 选品研究
 
+## 执行路径口径（优先级最高）
+
+- **默认用豆包内置浏览器（bib）**按 `browser-scrape-safe` 规范采集；内置浏览器保留登录态，慢速随机间隔、只抓不互动。
+- 本技能的本地 Chrome 调试实例（`start.sh` / `open_chrome_debug.sh` / `harvest.py`，9222 端口）只是**备选实现**，仅当用户明确要求用本地 Chrome / 调试实例 / 脚本时才启动。不要因为脚本写了本地 CDP 就默认去开 Chrome。
+
 ## 能力边界
 
 **已实现**：

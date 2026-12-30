@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [!] 浏览器口径：默认采集一律用豆包内置浏览器(bib)，禁止启动本地 Chrome/任何外部浏览器；本脚本走本地 Chrome 调试实例，仅当用户当次明确要求用本地 Chrome/调试实例/脚本时才可运行。
 # 一句话入口：检查环境 → 启动带调试端口的 Chrome → 打开 Reddit。
 #
 #   bash start.sh                # 自动选资料
